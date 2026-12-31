@@ -272,6 +272,31 @@ test('a treat is logged for both but owed by nobody, and can replace a split', a
   await expect(fon.locator('#owe')).not.toContainText('กาแฟ')
 })
 
+test('a blank bill total follows the items, and a typed one spreads the difference', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  const total = ton.getByLabel('จำนวนเงิน')
+  const hint = ton.getByText('รวมให้อัตโนมัติ')
+  await log(ton, '', 'ข้าวเย็น', async () => {
+    await joint(ton, 'ฝน')()
+    await expect(total).toHaveAttribute('placeholder', '0')
+    await expect(hint).toHaveCount(0)
+    await ton.getByRole('button', { name: 'แยกตามรายการ' }).click()
+    await expect(hint).toBeVisible()
+    await ton.getByLabel('ราคารายการที่ 1').fill('300')
+    await ton.getByLabel('ราคารายการที่ 2').fill('200')
+    await expect(total).toHaveAttribute('placeholder', '500')
+    await expect(total).toHaveValue('')
+    await total.fill('535')
+    await expect(ton.locator('#pre')).toContainText('ฝนต้องคืนต้น ฿214')
+    await expect(ton.locator('#pre')).toContainText('บิลมากกว่ารายการรวมอยู่ ฿35')
+    await total.fill('')
+    await expect(ton.locator('#pre')).toHaveText('ฝนต้องคืนต้น ฿200')
+  })
+  const row = fon.locator('#recent button', { hasText: 'ข้าวเย็น' })
+  await expect(row).toContainText('฿500')
+  await expect(row).toContainText('ค้าง ฿200')
+})
+
 test('a memo reaches the partner, and changing it keeps the bill paid', async ({ browser }) => {
   const { ton, fon } = await couple(browser)
   await log(ton, '473', 'ชาบู', async () => {

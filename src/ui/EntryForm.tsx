@@ -140,7 +140,8 @@ export function EntryForm(props: {
             aria-label="จำนวนเงิน"
             inputMode="decimal"
             autoComplete="off"
-            placeholder="0"
+            placeholder={usesItems ? baht(itemsTotal(billItems)).slice(1) : '0'}
+            aria-describedby={usesItems ? 'amthint' : undefined}
             autoFocus
             value={amount}
             onChange={(e) => {
@@ -149,6 +150,7 @@ export function EntryForm(props: {
             }}
           />
         </div>
+        {usesItems && <small id="amthint">รวมให้อัตโนมัติ ใส่เองเฉพาะเมื่อมี VAT หรือส่วนลด</small>}
         <div className="cats" role="group" aria-label="หมวด">
           {(Object.keys(CATEGORIES) as Category[]).map((c) => (
             <button type="button" key={c} aria-pressed={c === cat} onClick={() => setCat(c)}>
@@ -314,9 +316,6 @@ export function EntryForm(props: {
                 >
                   เพิ่มอีกรายการ
                 </button>
-                <p>
-                  <small>ยอดบิลด้านบนใส่ยอดที่จ่ายจริง ถ้าไม่ใส่จะใช้ผลรวมของรายการ</small>
-                </p>
               </div>
             )}
           </div>
