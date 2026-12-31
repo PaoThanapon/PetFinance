@@ -71,6 +71,8 @@ export function EntryForm(props: {
   const debtor = payer === me.uid ? partner : me
   const creditor = payer === me.uid ? me : partner
 
+  const treater = payer === me.uid ? 'คุณ' : partner?.name
+
   const split: Split =
     splitType === 'items'
       ? { type: 'items', items: billItems }
@@ -230,7 +232,8 @@ export function EntryForm(props: {
                 {(
                   [
                     ['half', 'หารครึ่ง'],
-                    ['full', `ออกให้${debtor.name}ทั้งหมด`],
+                    ['treat', `${treater}เลี้ยง`],
+                    ['full', `ออกให้${debtor.name}ก่อน ต้องคืน`],
                     ['items', 'แยกตามรายการ กินไม่เหมือนกัน'],
                     ['custom', 'ใส่ยอดเอง'],
                   ] as [SplitType, string][]
@@ -321,7 +324,8 @@ export function EntryForm(props: {
         {partner && (
           <p id="pre" role="status">
             {!withPartner && `รายจ่ายส่วนตัว ${partner.name}จะไม่เห็นรายการนี้`}
-            {withPartner && `${debtor?.name}ต้องคืน${creditor?.name} ${baht(owe)}`}
+            {withPartner && splitType === 'treat' && `${treater}เลี้ยง ${debtor?.name}ไม่ต้องคืน`}
+            {withPartner && splitType !== 'treat' && `${debtor?.name}ต้องคืน${creditor?.name} ${baht(owe)}`}
             {usesItems &&
               billItems.length > 0 &&
               gap !== 0 &&

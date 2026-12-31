@@ -31,6 +31,11 @@ describe('splitting a bill', () => {
     expect(owedBy('fon', 117700, { type: 'items', items })).toBe(35310)
     expect(owedBy('ton', 117700, { type: 'items', items })).toBe(82390)
   })
+  it('leaves nothing owed when the payer treats, and counts it all as their spending', () => {
+    expect(owedBy('fon', 30000, { type: 'treat' })).toBe(0)
+    const e = shared({ amt: 30000, owe: 0, split: { type: 'treat' } })
+    expect([shareOf('ton', e), shareOf('fon', e), netFor('ton', [e])]).toEqual([30000, 0, 0])
+  })
   it('counts only my part of a shared bill as my spending', () => {
     const e = shared({ amt: 30000, owe: 10000 })
     expect(shareOf('ton', e)).toBe(20000)

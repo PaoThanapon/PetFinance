@@ -207,7 +207,8 @@ function Main({ me, onCode }: { me: Me; onCode: (code: string) => void }) {
   }
 
   const viewed = openSheet.sheet === 'entry' ? openSheet.entry : undefined
-  const readOnly = viewed?.kind === 'shared' && !canEdit(me.uid, viewed) ? viewed : null
+  const current = entries.find((e) => e.id === viewed?.id) ?? viewed
+  const readOnly = current?.kind === 'shared' && !canEdit(me.uid, current) ? current : null
 
   const page = {
     me,

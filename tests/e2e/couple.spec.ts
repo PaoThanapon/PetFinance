@@ -60,7 +60,7 @@ test('splitting, offsetting and paying back stay in step on both phones', async 
 
   await log(fon, '60', 'ค่าที่จอดรถ', async () => {
     await fon.getByLabel('เพิ่มต้น').check()
-    await fon.getByRole('button', { name: 'ออกให้ต้นทั้งหมด' }).click()
+    await fon.getByRole('button', { name: 'ออกให้ต้นก่อน' }).click()
   })
   await expect(ton.locator('#net')).toContainText('฿293.10')
 
@@ -161,7 +161,7 @@ test('editing or deleting a bill the partner just offset keeps the debt right', 
   await log(ton, '200', 'สเต๊ก', joint(ton, 'ฝน'))
   await log(fon, '60', 'จอดรถ', async () => {
     await joint(fon, 'ต้น')()
-    await fon.getByRole('button', { name: 'ออกให้ต้นทั้งหมด' }).click()
+    await fon.getByRole('button', { name: 'ออกให้ต้นก่อน' }).click()
   })
   await expect(ton.locator('#net')).toContainText('฿40')
   const offset = async () => {
@@ -226,13 +226,50 @@ test('a payment left over from a cancelled offset is shown and can be taken back
   await owe.getByRole('button', { name: 'ยกเลิก', exact: true }).click()
   await expect(ton.locator('#toast')).toContainText('ยกเลิกการหักล้างแล้ว แต่ยังนับว่าคืนไป ฿132.50')
   await expect(owe.locator('h1')).toContainText('หักลบกันพอดี ไม่ต้องโอน')
-  await expect(fon.locator('#owe')).toContainText('คืนไปแล้ว ฿132.50')
+  await expect(fon.locator('#owe')).toContainText('ส่วนของต้น ฿359 − คืนไปแล้ว ฿132.50')
 
   await owe.getByRole('button', { name: 'เปลี่ยนเป็นยังไม่คืน' }).click()
   await expect(owe.locator('h1')).toContainText('คุณต้องคืนฝน ฿132.50')
   await expect(owe).not.toContainText('คืนไปแล้ว')
   await ton.getByRole('button', { name: 'เลิกทำ' }).click()
   await expect(owe).toContainText('คืนไปแล้ว ฿132.50')
+})
+
+test('a treat is logged for both but owed by nobody, and can replace a split', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await log(ton, '500', 'ข้าววันเกิด', async () => {
+    await joint(ton, 'ฝน')()
+    await ton.getByRole('button', { name: 'คุณเลี้ยง', exact: true }).click()
+    await expect(ton.locator('#pre')).toHaveText('คุณเลี้ยง ฝนไม่ต้องคืน')
+  })
+  const row = fon.locator('#recent button', { hasText: 'ข้าววันเกิด' })
+  await expect(row).toContainText('ต้นเลี้ยง')
+  await expect(row).not.toContainText('ค้าง')
+  await expect(fon.locator('#net')).toHaveText('ไม่มีใครค้างใคร')
+  await row.click()
+  await expect(fon.locator('dialog')).toContainText('ส่วนของฝน฿0')
+  await expect(fon.locator('dialog')).not.toContainText('ยังค้าง')
+  await expect(fon.locator('dialog').getByRole('button', { name: 'คืนแล้ว' })).toHaveCount(0)
+  await fon.getByRole('button', { name: 'ปิด', exact: true }).click()
+
+  await log(ton, '200', 'กาแฟ', joint(ton, 'ฝน'))
+  await log(fon, '60', 'จอดรถ', async () => {
+    await joint(fon, 'ต้น')()
+    await fon.getByRole('button', { name: 'ออกให้ต้นก่อน' }).click()
+  })
+  await tab(fon, 'เคลียร์เงิน')
+  await expect(fon.locator('#owe h1')).toContainText('คุณต้องคืนต้น ฿40')
+  await expect(fon.locator('#owe')).not.toContainText('ข้าววันเกิด')
+  await fon.getByRole('button', { name: 'เลือกบางรายการ' }).click()
+  await fon.getByLabel('กาแฟ').check()
+  await fon.getByLabel('จอดรถ').check()
+  await fon.getByRole('button', { name: 'หักล้างกัน', exact: true }).click()
+  await expect(fon.locator('#owe')).toContainText('หักล้างไปแล้ว')
+  await ton.locator('#recent button', { hasText: 'กาแฟ' }).click()
+  await ton.getByRole('button', { name: 'คุณเลี้ยง', exact: true }).click()
+  await ton.getByRole('button', { name: 'บันทึกการแก้ไข' }).click()
+  await expect(fon.locator('#owe h1')).toContainText('ต้นต้องคืนคุณ ฿60')
+  await expect(fon.locator('#owe')).not.toContainText('กาแฟ')
 })
 
 test('a memo reaches the partner, and changing it keeps the bill paid', async ({ browser }) => {
@@ -281,7 +318,7 @@ test('on a small phone, amounts line up and the form only scrolls down', async (
   await ton.locator('#add').click()
   await joint(ton, 'ฝน')()
   await ton.getByRole('button', { name: 'เพิ่มหมายเหตุ' }).click()
-  for (const split of ['หารครึ่ง', 'ออกให้ฝนทั้งหมด', 'ใส่ยอดเอง', 'แยกตามรายการ']) {
+  for (const split of ['หารครึ่ง', 'ออกให้ฝนก่อน', 'คุณเลี้ยง', 'ใส่ยอดเอง', 'แยกตามรายการ']) {
     await ton.locator('dialog').getByRole('button', { name: split }).click()
     const form = await ton.locator('dialog').evaluate((d) => ({
       overflow: d.scrollWidth - d.clientWidth,

@@ -27,7 +27,9 @@ export function BillSheet(props: {
     ...me.group.memberIds.map((uid): [string, string] => [`ส่วนของ${nameOf(uid)}`, baht(shareOf(uid, e))]),
     ...(e.cut > 0 ? [['หักล้างแล้ว', baht(e.cut)] as [string, string]] : []),
     ...(e.paid > 0 ? [['คืนไปแล้ว', baht(e.paid)] as [string, string]] : []),
-    [`${nameOf(debtor)}ยังค้าง${nameOf(e.payer)}`, baht(remaining(e))],
+    ...(e.owe > 0
+      ? [[`${nameOf(debtor)}ยังค้าง${nameOf(e.payer)}`, baht(remaining(e))] as [string, string]]
+      : []),
   ]
   return (
     <Sheet title={titleOf(e)} onClose={props.onClose}>

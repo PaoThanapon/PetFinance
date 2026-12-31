@@ -67,7 +67,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
   )
 }
 
-const SPLIT_LABEL = { half: 'หารครึ่ง', full: 'ออกให้ทั้งหมด', custom: 'กำหนดยอดเอง' }
+const SPLIT_LABEL = { half: 'หารครึ่ง', full: 'ออกให้ก่อน', treat: 'เลี้ยง', custom: 'กำหนดยอดเอง' }
 export const splitLabel = (e: SharedEntry) =>
   e.split.type === 'items' ? `แยก ${e.split.items.length} รายการ` : SPLIT_LABEL[e.split.type]
 
@@ -101,7 +101,12 @@ function Status({ entry: e }: { entry: SharedEntry }) {
 
 export function EntryRow(props: { entry: Entry; names: Names; onOpen?: () => void }) {
   const { entry: e, names } = props
-  const detail = e.kind === 'own' ? 'ส่วนตัว' : `${names.of(e.payer)}จ่าย · ${splitLabel(e)}`
+  const detail =
+    e.kind === 'own'
+      ? 'ส่วนตัว'
+      : e.split.type === 'treat'
+        ? `${names.of(e.payer)}เลี้ยง`
+        : `${names.of(e.payer)}จ่าย · ${splitLabel(e)}`
   return (
     <div className="it">
       <button type="button" onClick={props.onOpen} disabled={!props.onOpen} style={{ opacity: 1 }}>
@@ -140,6 +145,7 @@ export function PaidButtons(props: { entry: SharedEntry; onPaid: () => void; onU
 
 export function OpenRow(props: {
   entry: SharedEntry
+  debtor: string
   today: string
   onOpen: () => void
   onPaid: () => void
@@ -166,7 +172,10 @@ export function OpenRow(props: {
       </button>
       {e.paid > 0 && (
         <div className="row partly">
-          <small>คืนไปแล้ว {baht(e.paid)}</small>
+          <small>
+            ส่วนของ{props.debtor} {baht(e.owe)}
+            {e.cut > 0 && ` − หักล้าง ${baht(e.cut)}`} − คืนไปแล้ว {baht(e.paid)}
+          </small>
           <button type="button" className="text" onClick={props.onUnpaid}>
             เปลี่ยนเป็นยังไม่คืน
           </button>

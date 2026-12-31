@@ -98,7 +98,8 @@ service cloud.firestore {
             && d.payer in groupOf(group).memberIds
             && d.by in groupOf(group).memberIds
             && groupOf(group).memberIds.size() == 2
-            && d.split.type in ['half', 'full', 'custom', 'items']
+            && d.split.type in ['half', 'full', 'treat', 'custom', 'items']
+            && (d.split.type != 'treat' || d.owe == 0)
             && (d.split.type != 'items' || (d.split.items is list && d.split.items.size() <= 60))
             && satang(d.owe) && d.owe <= d.amt
             && satang(d.cut) && satang(d.paid) && d.cut + d.paid <= d.owe

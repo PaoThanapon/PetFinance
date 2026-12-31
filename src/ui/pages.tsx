@@ -179,11 +179,13 @@ export function Owe(
     {
       title: `${partner.name}ยังไม่คืนคุณ`,
       sum: `ส่วนของ${partner.name}ที่คุณออกให้`,
+      debtor: partner.name,
       entries: open.filter((e) => e.payer === me.uid),
     },
     {
       title: `คุณยังไม่คืน${partner.name}`,
       sum: `ส่วนของคุณที่${partner.name}ออกให้`,
+      debtor: 'คุณ',
       entries: open.filter((e) => e.payer !== me.uid),
     },
   ]
@@ -252,6 +254,7 @@ export function Owe(
             <OpenRow
               key={e.id}
               entry={e}
+              debtor={s.debtor}
               today={today}
               onOpen={() => props.onOpenEntry(e)}
               onPaid={() => props.onPaid(e)}

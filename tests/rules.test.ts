@@ -137,6 +137,12 @@ describe('shared entries', () => {
     await assertSucceeds(updateDoc(doc(as('fon'), 'groups/pair/entries/s'), { paid: 100 }))
     await assertFails(updateDoc(ref, { memo: 'ก'.repeat(301) }))
   })
+  it('owe nothing when the payer treats', async () => {
+    const ref = doc(as('ton'), 'groups/pair/entries/x')
+    const treat = { ...shared, split: { type: 'treat' } }
+    await assertSucceeds(setDoc(ref, { ...treat, owe: 0, open: false }))
+    await assertFails(setDoc(ref, treat))
+  })
   it('cannot be recorded in the other person’s name', async () => {
     await assertFails(setDoc(doc(as('fon'), 'groups/pair/entries/x'), shared))
     await assertSucceeds(setDoc(doc(as('fon'), 'groups/pair/entries/x'), { ...shared, by: 'fon' }))

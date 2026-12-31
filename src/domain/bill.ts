@@ -21,7 +21,11 @@ export interface BillItem {
 }
 
 export type Split =
-  { type: 'half' } | { type: 'full' } | { type: 'custom'; owe: Satang } | { type: 'items'; items: BillItem[] }
+  | { type: 'half' }
+  | { type: 'full' }
+  /** The payer treats, so nobody owes anything. */
+  | { type: 'treat' }
+  | { type: 'custom'; owe: Satang } | { type: 'items'; items: BillItem[] }
 
 interface Bill {
   id: string
@@ -60,6 +64,8 @@ export const itemsTotal = (items: BillItem[]): Satang => items.reduce((sum, i) =
 /** The gap between the bill and its items (VAT, service, discount) is spread in proportion to what each ate. */
 export function owedBy(debtor: Uid, amt: Satang, split: Split): Satang {
   switch (split.type) {
+    case 'treat':
+      return 0
     case 'half':
       return Math.round(amt / 2)
     case 'full':
