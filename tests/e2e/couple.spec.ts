@@ -186,6 +186,23 @@ test('editing or deleting a bill the partner just offset keeps the debt right', 
   await expect(fon.locator('#owe h1')).toContainText('ต้นต้องคืนคุณ ฿60')
 })
 
+test('the partner can read and settle a bill but not edit it', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await log(ton, '200', 'สเต๊ก', joint(ton, 'ฝน'))
+  await fon.locator('#recent button', { hasText: 'สเต๊ก' }).click()
+  const sheet = fon.locator('dialog')
+  await expect(sheet).toContainText('ต้นเป็นคนจด แก้ไขได้แค่คนจด')
+  await expect(sheet).toContainText('฿200')
+  await expect(sheet.locator('input')).toHaveCount(0)
+  await expect(sheet.getByRole('button', { name: 'ลบรายการ' })).toHaveCount(0)
+  await expect(sheet.getByRole('button', { name: 'บันทึกการแก้ไข' })).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'คืนแล้ว' }).click()
+  await expect(ton.locator('#net')).toHaveText('ไม่มีใครค้างใคร')
+
+  await ton.locator('#recent button', { hasText: 'สเต๊ก' }).click()
+  await expect(ton.getByRole('button', { name: 'บันทึกการแก้ไข' })).toBeVisible()
+})
+
 test('own spending logged offline survives the partner leaving', async ({ browser }) => {
   const { ton, fon } = await couple(browser)
   await ton.context().setOffline(true)

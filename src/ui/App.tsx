@@ -3,7 +3,7 @@ import * as data from '../data/entries'
 import { changePet, closeGroup, isCode, normalizeCode, rename } from '../data/groups'
 import { type Me, partnerOf } from '../data/model'
 import { signOut } from '../data/session'
-import { type Entry, type SharedEntry, type Uid, baht, isOpen, netFor, remaining } from '../domain/bill'
+import { type Entry, type SharedEntry, type Uid, baht, canEdit, isOpen, netFor, remaining } from '../domain/bill'
 import { monthStart } from '../domain/day'
 import { XP_PER_MEAL, levelOf, levelProgress, moodOf } from '../domain/pet'
 import { EntryForm } from './EntryForm'
@@ -13,7 +13,7 @@ import { Icon, type Names } from './bits'
 import { explain } from './errors'
 import { useAccount, useAuthUser, useEntries, useToday } from './hooks'
 import { Home, List, Owe, periodsFor } from './pages'
-import { AccountSheet, InviteSheet, OffsetSheet } from './sheets'
+import { AccountSheet, BillSheet, InviteSheet, OffsetSheet } from './sheets'
 
 const PENDING_INVITE = 'pendingInvite'
 
@@ -196,6 +196,9 @@ function Main({ me, onCode }: { me: Me; onCode: (code: string) => void }) {
       )
   }
 
+  const viewed = openSheet.sheet === 'entry' ? openSheet.entry : undefined
+  const readOnly = viewed?.kind === 'shared' && !canEdit(me.uid, viewed) ? viewed : null
+
   const page = {
     me,
     names,
@@ -275,7 +278,16 @@ function Main({ me, onCode }: { me: Me; onCode: (code: string) => void }) {
         </div>
       </nav>
 
-      {openSheet.sheet === 'entry' && (
+      {readOnly && (
+        <BillSheet
+          me={me}
+          entry={readOnly}
+          today={today}
+          onTogglePaid={() => togglePaid(readOnly)}
+          onClose={close}
+        />
+      )}
+      {openSheet.sheet === 'entry' && !readOnly && (
         <EntryForm
           entry={openSheet.entry}
           people={{ me: { uid: me.uid, name: me.user.name }, partner }}

@@ -48,7 +48,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
 }
 
 const SPLIT_LABEL = { half: 'หารครึ่ง', full: 'ออกให้ทั้งหมด', custom: 'กำหนดยอดเอง' }
-const splitLabel = (e: SharedEntry) =>
+export const splitLabel = (e: SharedEntry) =>
   e.split.type === 'items' ? `แยก ${e.split.items.length} รายการ` : SPLIT_LABEL[e.split.type]
 
 export const titleOf = (e: Entry) => e.note || CATEGORIES[e.cat]

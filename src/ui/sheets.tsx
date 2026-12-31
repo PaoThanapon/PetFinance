@@ -1,11 +1,67 @@
 import { useEffect, useState } from 'react'
 import { cancelInvite, createInvite, liveInvite } from '../data/groups'
 import { type Me, type Offset, partnerOf } from '../data/model'
-import { CATEGORIES, type SharedEntry, baht, planOffset, remaining } from '../domain/bill'
+import { CATEGORIES, type SharedEntry, baht, isOpen, planOffset, remaining, shareOf } from '../domain/bill'
 import { dayLabel } from '../domain/day'
 import { PET_KINDS, type PetKind } from '../domain/pet'
-import { CodeEntry, Segmented, Sheet, titleOf } from './bits'
+import { CodeEntry, Segmented, Sheet, splitLabel, titleOf } from './bits'
 import { explain } from './errors'
+
+/** What the partner recorded: readable and payable, but not editable. */
+export function BillSheet(props: {
+  me: Me
+  entry: SharedEntry
+  today: string
+  onTogglePaid: () => void
+  onClose: () => void
+}) {
+  const { me, entry: e, today } = props
+  const nameOf = (uid: string) => me.group.members[uid]?.name ?? ''
+  const debtor = me.group.memberIds.find((uid) => uid !== e.payer) ?? ''
+  const rows: [string, string][] = [
+    ['วันที่', dayLabel(e.date, today)],
+    ['หมวด', CATEGORIES[e.cat]],
+    ['คนจ่าย', nameOf(e.payer)],
+    ['การหาร', splitLabel(e)],
+    ...me.group.memberIds.map((uid): [string, string] => [`ส่วนของ${nameOf(uid)}`, baht(shareOf(uid, e))]),
+    ...(e.cut > 0 ? [['หักล้างแล้ว', baht(e.cut)] as [string, string]] : []),
+    ...(e.paid > 0 ? [['คืนแล้ว', baht(e.paid)] as [string, string]] : []),
+    [`${nameOf(debtor)}ยังค้าง${nameOf(e.payer)}`, baht(remaining(e))],
+  ]
+  return (
+    <Sheet title={titleOf(e)} onClose={props.onClose}>
+      <p className="big num">{baht(e.amt)}</p>
+      <dl className="facts">
+        {rows.map(([label, value], n) => (
+          <div className="row" key={n}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {e.split.type === 'items' && (
+        <dl className="facts">
+          {e.split.items.map((i, n) => (
+            <div className="row" key={n}>
+              <dt>
+                {i.name || `รายการที่ ${n + 1}`} · {i.for === 'both' ? 'หารกัน' : nameOf(i.for)}
+              </dt>
+              <dd>{baht(i.amt)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p>
+        <small>{nameOf(e.by)}เป็นคนจด แก้ไขได้แค่คนจด</small>
+      </p>
+      {(isOpen(e) || e.paid > 0) && (
+        <button type="button" onClick={props.onTogglePaid}>
+          {isOpen(e) ? 'คืนแล้ว' : 'เปลี่ยนเป็นยังไม่คืน'}
+        </button>
+      )}
+    </Sheet>
+  )
+}
 
 export function OffsetSheet(props: {
   me: Me

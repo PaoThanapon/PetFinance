@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type SharedEntry, netFor, owedBy, parseBaht, planOffset, shareOf } from '../src/domain/bill'
+import { type SharedEntry, canEdit, netFor, owedBy, parseBaht, planOffset, shareOf } from '../src/domain/bill'
 import { addDays, monthStart } from '../src/domain/day'
 import { type Pet, levelOf, moodOf, streakAfterMeal } from '../src/domain/pet'
 
@@ -35,6 +35,14 @@ describe('splitting a bill', () => {
     const e = shared({ amt: 30000, owe: 10000 })
     expect(shareOf('ton', e)).toBe(20000)
     expect(shareOf('fon', e)).toBe(10000)
+  })
+})
+
+describe('changing an entry', () => {
+  it('is for whoever recorded it, not whoever paid', () => {
+    const e = shared({ payer: 'ton', by: 'fon' })
+    expect(canEdit('fon', e)).toBe(true)
+    expect(canEdit('ton', e)).toBe(false)
   })
 })
 

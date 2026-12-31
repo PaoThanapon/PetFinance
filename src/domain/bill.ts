@@ -50,6 +50,9 @@ export interface SharedEntry extends Bill {
 
 export type Entry = OwnEntry | SharedEntry
 
+/** Only whoever recorded a bill may change or delete it. Either person may settle it. firestore.rules enforces the same. */
+export const canEdit = (uid: Uid, e: Entry): boolean => e.kind === 'own' || e.by === uid
+
 export const itemsTotal = (items: BillItem[]): Satang => items.reduce((sum, i) => sum + i.amt, 0)
 
 /** The gap between the bill and its items (VAT, service, discount) is spread in proportion to what each ate. */

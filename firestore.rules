@@ -110,10 +110,18 @@ service cloud.firestore {
           return dropped.size() == 0
             || !existsAfter(/databases/$(db)/documents/groups/$(group)/offsets/$(dropped[0]));
         }
-        allow create: if inOpenGroup(group) && validShared(request.resource.data);
+        // Only the recorder may change what a bill says. Either member may settle it.
+        function settlesOnly() {
+          return request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['cut', 'paid', 'offsetIds', 'open']);
+        }
+        allow create: if inOpenGroup(group) && validShared(request.resource.data)
+          && request.resource.data.by == uid();
         allow update: if inOpenGroup(group) && validShared(request.resource.data)
+          && request.resource.data.by == resource.data.by
+          && (resource.data.by == uid() || settlesOnly())
           && keepsOffsets(resource.data.offsetIds.removeAll(request.resource.data.offsetIds));
-        allow delete: if inOpenGroup(group) && keepsOffsets(resource.data.offsetIds);
+        allow delete: if inOpenGroup(group) && resource.data.by == uid() && keepsOffsets(resource.data.offsetIds);
       }
 
       match /offsets/{offset} {
