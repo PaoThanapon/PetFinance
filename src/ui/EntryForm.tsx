@@ -8,12 +8,11 @@ import {
   type Split,
   type Uid,
   baht,
-  isOpen,
   itemsTotal,
   owedBy,
   parseBaht,
 } from '../domain/bill'
-import { Icon, Segmented, Sheet } from './bits'
+import { Icon, PaidButtons, Segmented, Sheet } from './bits'
 
 export interface People {
   me: { uid: Uid; name: string }
@@ -38,7 +37,8 @@ export function EntryForm(props: {
   today: string
   onSave: (e: Entry) => void
   onDelete: () => void
-  onTogglePaid: () => void
+  onPaid: () => void
+  onUnpaid: () => void
   onClose: () => void
 }) {
   const { entry, today } = props
@@ -334,15 +334,10 @@ export function EntryForm(props: {
           </p>
         )}
         <button className="main">{entry ? 'บันทึกการแก้ไข' : `บันทึก แล้วให้ข้าว${props.petName}`}</button>
+        {old && old.paid > 0 && <small>คืนไปแล้ว {baht(old.paid)}</small>}
         {entry && (
-          <div className="row">
-            {old && (isOpen(old) || old.paid > 0) ? (
-              <button type="button" onClick={props.onTogglePaid}>
-                {isOpen(old) ? 'คืนแล้ว' : 'เปลี่ยนเป็นยังไม่คืน'}
-              </button>
-            ) : (
-              <span />
-            )}
+          <div className="row actions">
+            {old && <PaidButtons entry={old} onPaid={props.onPaid} onUnpaid={props.onUnpaid} />}
             <button type="button" className="del" onClick={props.onDelete}>
               ลบรายการ
             </button>

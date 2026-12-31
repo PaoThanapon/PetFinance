@@ -3,7 +3,7 @@ import * as data from '../data/entries'
 import { changePet, closeGroup, isCode, normalizeCode, rename } from '../data/groups'
 import { type Me, partnerOf } from '../data/model'
 import { signOut } from '../data/session'
-import { type Entry, type SharedEntry, type Uid, baht, canEdit, isOpen, netFor, remaining } from '../domain/bill'
+import { type Entry, type SharedEntry, type Uid, baht, canEdit, netFor, remaining } from '../domain/bill'
 import { monthStart } from '../domain/day'
 import { XP_PER_MEAL, levelOf, levelProgress, moodOf } from '../domain/pet'
 import { EntryForm } from './EntryForm'
@@ -187,12 +187,22 @@ function Main({ me, onCode }: { me: Me; onCode: (code: string) => void }) {
     write(data.setPaid(me, list.map(data.fullyPaid)), text, () => data.setPaid(me, before))
   }
 
-  function togglePaid(e: SharedEntry) {
+  function pay(e: SharedEntry) {
     close()
-    if (isOpen(e)) markPaid([e], `คืนแล้ว ${baht(remaining(e))}`)
-    else
-      write(data.setPaid(me, [{ entry: e, paid: 0 }]), 'เปลี่ยนเป็นยังไม่คืนแล้ว', () =>
-        data.setPaid(me, [{ entry: e, paid: e.paid }]),
+    markPaid([e], `คืนแล้ว ${baht(remaining(e))}`)
+  }
+  function unpay(e: SharedEntry) {
+    close()
+    write(data.setPaid(me, [{ entry: e, paid: 0 }]), 'เปลี่ยนเป็นยังไม่คืนแล้ว', () =>
+      data.setPaid(me, [{ entry: e, paid: e.paid }]),
+    )
+  }
+  function cancelOffset(id: string) {
+    data
+      .cancelOffset(me, id)
+      .then(
+        (paid) => say(paid ? `ยกเลิกการหักล้างแล้ว แต่ยังนับว่าคืนไป ${baht(paid)}` : 'ยกเลิกการหักล้างแล้ว'),
+        failed,
       )
   }
 
@@ -258,10 +268,11 @@ function Main({ me, onCode }: { me: Me; onCode: (code: string) => void }) {
         {tab === 'owe' && (
           <Owe
             {...page}
-            onPaid={togglePaid}
+            onPaid={pay}
+            onUnpaid={unpay}
             onPaidAll={() => markPaid(open, 'เคลียร์ครบทุกรายการแล้ว')}
             onOffset={() => setOpenSheet({ sheet: 'offset' })}
-            onCancelOffset={(o) => data.cancelOffset(me, o.id).then(() => say('ยกเลิกการหักล้างแล้ว'), failed)}
+            onCancelOffset={(o) => cancelOffset(o.id)}
           />
         )}
         {tab === 'list' && <List {...page} period={period} onPeriod={setPeriodKey} />}
@@ -269,7 +280,7 @@ function Main({ me, onCode }: { me: Me; onCode: (code: string) => void }) {
       <nav aria-label="เมนูหลัก">
         <div>
           <NavButton icon="house" text="บ้านน้อง" on={tab === 'home'} go={() => go('home')} />
-          <NavButton icon="swap" text="ค้างกัน" on={tab === 'owe'} go={() => go('owe')} />
+          <NavButton icon="swap" text="เคลียร์เงิน" on={tab === 'owe'} go={() => go('owe')} />
           <button type="button" id="add" onClick={() => setOpenSheet({ sheet: 'entry' })}>
             <Icon name="plus" />
             จดรายจ่าย
@@ -283,7 +294,8 @@ function Main({ me, onCode }: { me: Me; onCode: (code: string) => void }) {
           me={me}
           entry={readOnly}
           today={today}
-          onTogglePaid={() => togglePaid(readOnly)}
+          onPaid={() => pay(readOnly)}
+          onUnpaid={() => unpay(readOnly)}
           onClose={close}
         />
       )}
@@ -295,7 +307,8 @@ function Main({ me, onCode }: { me: Me; onCode: (code: string) => void }) {
           today={today}
           onSave={(e) => saveEntry(e, openSheet.entry)}
           onDelete={() => deleteEntry(openSheet.entry!)}
-          onTogglePaid={() => togglePaid(openSheet.entry as SharedEntry)}
+          onPaid={() => pay(openSheet.entry as SharedEntry)}
+          onUnpaid={() => unpay(openSheet.entry as SharedEntry)}
           onClose={close}
         />
       )}

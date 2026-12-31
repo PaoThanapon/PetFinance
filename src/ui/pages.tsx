@@ -29,7 +29,7 @@ export interface PageProps {
 }
 
 const debtTitle = (net: number, partner: string) =>
-  net > 0 ? `${partner}ต้องคืนคุณ` : net < 0 ? `คุณต้องคืน${partner}` : 'หักลบกันแล้วพอดี'
+  net > 0 ? `${partner}ต้องคืนคุณ` : net < 0 ? `คุณต้องคืน${partner}` : 'หักลบกันพอดี ไม่ต้องโอน'
 
 export function Home(props: PageProps & { onNoSpend: () => void; onGo: (tab: 'owe' | 'list') => void }) {
   const { me, names, today, open } = props
@@ -60,7 +60,7 @@ export function Home(props: PageProps & { onNoSpend: () => void; onGo: (tab: 'ow
             <div className="row">
               <small>ยังไม่เคลียร์ {open.length} รายการ</small>
               <button type="button" className="main" onClick={() => props.onGo('owe')}>
-                ดูรายการค้าง
+                ดูที่มาของยอด
               </button>
             </div>
           </>
@@ -142,6 +142,7 @@ function PastGroup({ id, me, today }: { id: string; me: Me; today: string }) {
 export function Owe(
   props: PageProps & {
     onPaid: (e: SharedEntry) => void
+    onUnpaid: (e: SharedEntry) => void
     onPaidAll: () => void
     onOffset: () => void
     onCancelOffset: (o: Offset) => void
@@ -175,9 +176,22 @@ export function Owe(
 
   const net = netFor(me.uid, open)
   const sides = [
-    { title: `${partner.name}ยังไม่คืนคุณ`, entries: open.filter((e) => e.payer === me.uid) },
-    { title: `คุณยังไม่คืน${partner.name}`, entries: open.filter((e) => e.payer !== me.uid) },
+    {
+      title: `${partner.name}ยังไม่คืนคุณ`,
+      sum: `ส่วนของ${partner.name}ที่คุณออกให้`,
+      entries: open.filter((e) => e.payer === me.uid),
+    },
+    {
+      title: `คุณยังไม่คืน${partner.name}`,
+      sum: `ส่วนของคุณที่${partner.name}ออกให้`,
+      entries: open.filter((e) => e.payer !== me.uid),
+    },
   ]
+  const bothOwe = sides.every((s) => s.entries.length)
+  const [more, less] = net > 0 ? sides : sides.toReversed()
+  const amount = baht(Math.abs(net))
+  const settle =
+    net < 0 ? `โอน ${amount} แล้ว เคลียร์ทั้งหมด` : net > 0 ? `ได้รับ ${amount} แล้ว เคลียร์ทั้งหมด` : 'เคลียร์ทั้งหมด'
   return (
     <div id="owe">
       <h1>
@@ -185,7 +199,24 @@ export function Owe(
       </h1>
       {open.length > 0 && (
         <div className="stack">
-          <small>หักลบยอดที่ออกให้กันทั้งสองฝั่งแล้ว</small>
+          {bothOwe && (
+            <dl className="facts sum">
+              <div className="row">
+                <dt>{more.sum}</dt>
+                <dd>{baht(totalRemaining(more.entries))}</dd>
+              </div>
+              <div className="row">
+                <dt>{less.sum}</dt>
+                <dd>−{baht(totalRemaining(less.entries))}</dd>
+              </div>
+              <div className="row">
+                <dt>
+                  {net < 0 ? `คุณโอนให้${partner.name}` : net > 0 ? `${partner.name}โอนให้คุณ` : 'เหลือต้องโอน'}
+                </dt>
+                <dd>{amount}</dd>
+              </div>
+            </dl>
+          )}
           {confirming ? (
             <div className="row">
               <button
@@ -196,7 +227,7 @@ export function Owe(
                   props.onPaidAll()
                 }}
               >
-                ยืนยันว่าคืนครบ {open.length} รายการ
+                ยืนยัน เคลียร์ {open.length} รายการ
               </button>
               <button type="button" onClick={() => setConfirming(false)}>
                 ยังก่อน
@@ -204,12 +235,7 @@ export function Owe(
             </div>
           ) : (
             <button type="button" className="main" onClick={() => setConfirming(true)}>
-              คืนครบแล้ว เคลียร์ทั้งหมด
-            </button>
-          )}
-          {sides.every((s) => s.entries.length) && (
-            <button type="button" onClick={props.onOffset}>
-              เลือกบางรายการมาหักล้างกัน
+              {settle}
             </button>
           )}
         </div>
@@ -229,11 +255,17 @@ export function Owe(
               today={today}
               onOpen={() => props.onOpenEntry(e)}
               onPaid={() => props.onPaid(e)}
+              onUnpaid={() => props.onUnpaid(e)}
             />
           ))}
           {!s.entries.length && <p className="empty">ไม่มีรายการค้าง</p>}
         </section>
       ))}
+      {bothOwe && (
+        <button type="button" className="text start gap" onClick={props.onOffset}>
+          เลือกบางรายการมาหักล้างกัน
+        </button>
+      )}
       {offsets.length > 0 && (
         <section>
           <h2>หักล้างไปแล้ว</h2>

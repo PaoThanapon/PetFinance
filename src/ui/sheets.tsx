@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { cancelInvite, createInvite, liveInvite } from '../data/groups'
 import { type Me, type Offset, partnerOf } from '../data/model'
-import { CATEGORIES, type SharedEntry, baht, isOpen, planOffset, remaining, shareOf } from '../domain/bill'
+import { CATEGORIES, type SharedEntry, baht, planOffset, remaining, shareOf } from '../domain/bill'
 import { dayLabel } from '../domain/day'
 import { PET_KINDS, type PetKind } from '../domain/pet'
-import { CodeEntry, Segmented, Sheet, splitLabel, titleOf } from './bits'
+import { CodeEntry, PaidButtons, Segmented, Sheet, splitLabel, titleOf } from './bits'
 import { explain } from './errors'
 
 /** What the partner recorded: readable and payable, but not editable. */
@@ -12,7 +12,8 @@ export function BillSheet(props: {
   me: Me
   entry: SharedEntry
   today: string
-  onTogglePaid: () => void
+  onPaid: () => void
+  onUnpaid: () => void
   onClose: () => void
 }) {
   const { me, entry: e, today } = props
@@ -25,7 +26,7 @@ export function BillSheet(props: {
     ['การหาร', splitLabel(e)],
     ...me.group.memberIds.map((uid): [string, string] => [`ส่วนของ${nameOf(uid)}`, baht(shareOf(uid, e))]),
     ...(e.cut > 0 ? [['หักล้างแล้ว', baht(e.cut)] as [string, string]] : []),
-    ...(e.paid > 0 ? [['คืนแล้ว', baht(e.paid)] as [string, string]] : []),
+    ...(e.paid > 0 ? [['คืนไปแล้ว', baht(e.paid)] as [string, string]] : []),
     [`${nameOf(debtor)}ยังค้าง${nameOf(e.payer)}`, baht(remaining(e))],
   ]
   return (
@@ -60,11 +61,7 @@ export function BillSheet(props: {
       <p>
         <small>{nameOf(e.by)}เป็นคนจด แก้ไขได้แค่คนจด</small>
       </p>
-      {(isOpen(e) || e.paid > 0) && (
-        <button type="button" onClick={props.onTogglePaid}>
-          {isOpen(e) ? 'คืนแล้ว' : 'เปลี่ยนเป็นยังไม่คืน'}
-        </button>
-      )}
+      <PaidButtons entry={e} onPaid={props.onPaid} onUnpaid={props.onUnpaid} />
     </Sheet>
   )
 }

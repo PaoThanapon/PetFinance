@@ -95,3 +95,34 @@ button.start {
   width: 16px;
   height: 16px;
 }
+.sum {
+  justify-self: stretch;
+  margin-top: 10px;
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.sum dd {
+  white-space: nowrap;
+}
+.sum .row:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  font-weight: 600;
+}
+.it {
+  flex-wrap: wrap;
+}
+.partly {
+  flex: 0 0 100%;
+  padding-inline-start: 54px;
+}
+.partly .text {
+  font-size: 14px;
+}
+.actions {
+  flex-wrap: wrap;
+}
+.actions .del {
+  margin-inline-start: auto;
+}

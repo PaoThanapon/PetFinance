@@ -64,8 +64,8 @@ test('splitting, offsetting and paying back stay in step on both phones', async 
   })
   await expect(ton.locator('#net')).toContainText('฿293.10')
 
-  await tab(ton, 'ค้างกัน')
-  await tab(fon, 'ค้างกัน')
+  await tab(ton, 'เคลียร์เงิน')
+  await tab(fon, 'เคลียร์เงิน')
   await ton.getByRole('button', { name: 'เลือกบางรายการ' }).click()
   await ton.getByLabel('ร้านสเต๊ก').check()
   await ton.getByLabel('ค่าที่จอดรถ').check()
@@ -79,7 +79,7 @@ test('splitting, offsetting and paying back stay in step on both phones', async 
 
   await ton.getByRole('button', { name: 'ยกเลิก' }).click()
   await expect(fon.locator('#owe')).toContainText('ค่าที่จอดรถ')
-  await expect(fon.locator('#owe h1')).toContainText('หักลบกันแล้วพอดี')
+  await expect(fon.locator('#owe h1')).toContainText('หักลบกันพอดี ไม่ต้องโอน')
 })
 
 test('someone already raising a cat alone can join with a typed code, keeping their own spending', async ({
@@ -148,7 +148,7 @@ test('leaving keeps old bills readable and gives each their own pet', async ({ b
   await fon.getByRole('button', { name: 'ยืนยันเลิกเลี้ยงด้วยกัน' }).click()
   for (const page of [ton, fon]) {
     await expect(page.locator('#net')).toContainText('ชวนแฟนมาช่วยเลี้ยงโมจิ')
-    await tab(page, 'ค้างกัน')
+    await tab(page, 'เคลียร์เงิน')
     await page.getByRole('button', { name: 'เปิดดูบิลเก่า' }).click()
     await expect(page.locator('#owe')).toContainText('มื้อสุดท้าย')
   }
@@ -165,7 +165,7 @@ test('editing or deleting a bill the partner just offset keeps the debt right', 
   })
   await expect(ton.locator('#net')).toContainText('฿40')
   const offset = async () => {
-    await tab(fon, 'ค้างกัน')
+    await tab(fon, 'เคลียร์เงิน')
     await fon.getByRole('button', { name: 'เลือกบางรายการ' }).click()
     await fon.getByLabel('สเต๊ก').check()
     await fon.getByLabel('จอดรถ').check()
@@ -201,6 +201,38 @@ test('the partner can read and settle a bill but not edit it', async ({ browser 
 
   await ton.locator('#recent button', { hasText: 'สเต๊ก' }).click()
   await expect(ton.getByRole('button', { name: 'บันทึกการแก้ไข' })).toBeVisible()
+})
+
+test('a payment left over from a cancelled offset is shown and can be taken back', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await log(fon, '718', 'เนื้อย่าง', joint(fon, 'ต้น'))
+  await log(ton, '453', 'พิซซ่า', joint(ton, 'ฝน'))
+  await tab(ton, 'เคลียร์เงิน')
+  await tab(fon, 'เคลียร์เงิน')
+  const owe = ton.locator('#owe')
+  await expect(owe.locator('.sum')).toContainText(/ส่วนของคุณที่ฝนออกให้฿359ส่วนของฝนที่คุณออกให้−฿226.50คุณโอนให้ฝน฿132.50/)
+  await expect(owe.getByRole('button', { name: 'โอน ฿132.50 แล้ว เคลียร์ทั้งหมด' })).toBeVisible()
+  await expect(fon.locator('.sum')).toContainText('คุณ฿132.50')
+  await expect(fon.getByRole('button', { name: 'ได้รับ ฿132.50 แล้ว เคลียร์ทั้งหมด' })).toBeVisible()
+
+  await ton.getByRole('button', { name: 'เลือกบางรายการ' }).click()
+  await ton.getByLabel('เนื้อย่าง').check()
+  await ton.getByLabel('พิซซ่า').check()
+  await ton.getByRole('button', { name: 'หักล้างกัน', exact: true }).click()
+  await expect(owe).toContainText('หักล้างไปแล้ว')
+  await expect(owe.locator('.sum')).toHaveCount(0)
+  await owe.getByRole('button', { name: 'คืนแล้ว', exact: true }).click()
+  await expect(owe.locator('h1')).toHaveText('ไม่มีใครค้างใคร')
+  await owe.getByRole('button', { name: 'ยกเลิก', exact: true }).click()
+  await expect(ton.locator('#toast')).toContainText('ยกเลิกการหักล้างแล้ว แต่ยังนับว่าคืนไป ฿132.50')
+  await expect(owe.locator('h1')).toContainText('หักลบกันพอดี ไม่ต้องโอน')
+  await expect(fon.locator('#owe')).toContainText('คืนไปแล้ว ฿132.50')
+
+  await owe.getByRole('button', { name: 'เปลี่ยนเป็นยังไม่คืน' }).click()
+  await expect(owe.locator('h1')).toContainText('คุณต้องคืนฝน ฿132.50')
+  await expect(owe).not.toContainText('คืนไปแล้ว')
+  await ton.getByRole('button', { name: 'เลิกทำ' }).click()
+  await expect(owe).toContainText('คืนไปแล้ว ฿132.50')
 })
 
 test('a memo reaches the partner, and changing it keeps the bill paid', async ({ browser }) => {

@@ -121,11 +121,29 @@ export function EntryRow(props: { entry: Entry; names: Names; onOpen?: () => voi
   )
 }
 
+export function PaidButtons(props: { entry: SharedEntry; onPaid: () => void; onUnpaid: () => void }) {
+  return (
+    <>
+      {isOpen(props.entry) && (
+        <button type="button" onClick={props.onPaid}>
+          คืนแล้ว
+        </button>
+      )}
+      {props.entry.paid > 0 && (
+        <button type="button" onClick={props.onUnpaid}>
+          เปลี่ยนเป็นยังไม่คืน
+        </button>
+      )}
+    </>
+  )
+}
+
 export function OpenRow(props: {
   entry: SharedEntry
   today: string
   onOpen: () => void
   onPaid: () => void
+  onUnpaid: () => void
 }) {
   const { entry: e } = props
   return (
@@ -146,6 +164,14 @@ export function OpenRow(props: {
       <button type="button" className="ok" onClick={props.onPaid}>
         คืนแล้ว
       </button>
+      {e.paid > 0 && (
+        <div className="row partly">
+          <small>คืนไปแล้ว {baht(e.paid)}</small>
+          <button type="button" className="text" onClick={props.onUnpaid}>
+            เปลี่ยนเป็นยังไม่คืน
+          </button>
+        </div>
+      )}
     </div>
   )
 }

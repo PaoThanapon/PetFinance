@@ -20,6 +20,7 @@ import {
 import {
   type Entry,
   type OwnEntry,
+  type Satang,
   type SharedEntry,
   type Uid,
   isOpen,
@@ -153,14 +154,17 @@ async function planUnwind(tx: Transaction, me: Me, offsetIds: string[]) {
   }
   const touched = await Promise.all([...back.keys()].map((id) => tx.get(doc(sharedCol(gid), id))))
   return (skipId?: string) => {
+    let stillPaid = 0
     for (const o of offsets) if (o.exists()) tx.delete(o.ref)
     for (const snap of touched) {
       if (!snap.exists() || snap.id === skipId) continue
       const { amount, offsetIds: ids } = back.get(snap.id)!
       const e = toShared(snap.id, snap.data())
       const cut = e.cut - amount
+      stillPaid += e.paid
       tx.update(snap.ref, { cut, offsetIds: arrayRemove(...ids), open: isOpen({ ...e, cut }) })
     }
+    return stillPaid
   }
 }
 
@@ -265,6 +269,7 @@ export async function addOffset(me: Me, chosen: SharedEntry[], today: Day): Prom
   })
 }
 
-export async function cancelOffset(me: Me, offsetId: string): Promise<void> {
-  await runTransaction(db, async (tx) => (await planUnwind(tx, me, [offsetId]))())
+/** Returns what stays marked as paid on the reopened bills, because cancelling an offset does not undo payments. */
+export async function cancelOffset(me: Me, offsetId: string): Promise<Satang> {
+  return runTransaction(db, async (tx) => (await planUnwind(tx, me, [offsetId]))())
 }
