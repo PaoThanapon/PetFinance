@@ -26,11 +26,31 @@ export function Segmented<T extends string>(props: {
   )
 }
 
+/** The iOS keyboard covers a bottom sheet instead of resizing the page, and Safari then slides everything around. */
+function keepAboveKeyboard(dialog: HTMLDialogElement) {
+  const view = window.visualViewport
+  if (!view) return
+  const fit = () => {
+    if (view.scale > 1.01) return
+    const covered = Math.max(0, window.innerHeight - view.height - view.offsetTop)
+    dialog.style.setProperty('--covered', `${covered}px`)
+    dialog.style.setProperty('--visible', `${view.height}px`)
+  }
+  fit()
+  view.addEventListener('resize', fit)
+  view.addEventListener('scroll', fit)
+  return () => {
+    view.removeEventListener('resize', fit)
+    view.removeEventListener('scroll', fit)
+  }
+}
+
 export function Sheet(props: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
     if (!dialog.open) dialog.showModal()
+    return keepAboveKeyboard(dialog)
   }, [])
   return (
     <dialog ref={ref} aria-label={props.title} onClose={props.onClose}>

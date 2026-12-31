@@ -16,6 +16,14 @@
   gap: 14px;
   padding: 18px 18px max(22px, env(safe-area-inset-bottom, 0px));
 }
+.sheet > .row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-top: -18px;
+  padding-top: 18px;
+  background: var(--bg);
+}
 .err {
   color: var(--red);
 }

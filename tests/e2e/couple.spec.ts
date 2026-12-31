@@ -203,6 +203,46 @@ test('the partner can read and settle a bill but not edit it', async ({ browser 
   await expect(ton.getByRole('button', { name: 'บันทึกการแก้ไข' })).toBeVisible()
 })
 
+test('on a small phone, amounts line up and the form only scrolls down', async ({ browser }) => {
+  const { ton } = await couple(browser)
+  await ton.setViewportSize({ width: 320, height: 640 })
+  await log(ton, '453', 'พิซซ่า', joint(ton, 'ฝน'))
+  await log(ton, '718', 'เนื้อย่าง', joint(ton, 'ฝน'))
+  await expect(ton.locator('#recent .num')).toHaveCount(2)
+  const rightEdges = await ton
+    .locator('#recent .num, #recent .st')
+    .evaluateAll((all) =>
+      all.map((e) => {
+        const text = document.createRange()
+        text.selectNodeContents(e)
+        return Math.round(text.getBoundingClientRect().right)
+      }),
+    )
+  expect(new Set(rightEdges).size).toBe(1)
+
+  await ton.locator('#add').click()
+  await joint(ton, 'ฝน')()
+  for (const split of ['หารครึ่ง', 'ออกให้ฝนทั้งหมด', 'ใส่ยอดเอง', 'แยกตามรายการ']) {
+    await ton.locator('dialog').getByRole('button', { name: split }).click()
+    const form = await ton.locator('dialog').evaluate((d) => ({
+      overflow: d.scrollWidth - d.clientWidth,
+      smallest: Math.min(
+        ...[...d.querySelectorAll('input:not([type=checkbox])')].map((i) => parseFloat(getComputedStyle(i).fontSize)),
+      ),
+    }))
+    expect(form.overflow).toBe(0)
+    expect(form.smallest).toBeGreaterThanOrEqual(16)
+  }
+
+  const bottom = await ton.locator('dialog').evaluate((d) => {
+    Object.defineProperty(visualViewport, 'height', { value: 340, configurable: true })
+    visualViewport!.dispatchEvent(new Event('resize'))
+    return d.getBoundingClientRect().bottom
+  })
+  expect(bottom).toBeLessThanOrEqual(340)
+  await expect(ton.locator('dialog').getByRole('button', { name: 'ปิด' })).toBeInViewport()
+})
+
 test('own spending logged offline survives the partner leaving', async ({ browser }) => {
   const { ton, fon } = await couple(browser)
   await ton.context().setOffline(true)

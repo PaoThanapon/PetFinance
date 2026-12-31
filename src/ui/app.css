@@ -96,6 +96,7 @@ button.del {
 input,
 select {
   font: inherit;
+  font-size: 16px; /* iOS zooms the page into any focused field smaller than this */
   color: inherit;
   background: var(--bg);
   border: 1.5px solid var(--line);
@@ -103,6 +104,13 @@ select {
   min-height: 46px;
   padding: 8px 12px;
   width: 100%;
+}
+input[type='date'] {
+  -webkit-appearance: none; /* iOS otherwise keeps its own width and overflows */
+  appearance: none;
+}
+input::-webkit-date-and-time-value {
+  text-align: start;
 }
 label {
   display: block;
@@ -573,6 +581,10 @@ svg.i {
 .it .t {
   flex: 1;
 }
+.it > button > :last-child {
+  flex: none;
+  text-align: end;
+}
 .it .num {
   font-size: 17px;
   white-space: nowrap;
@@ -669,10 +681,15 @@ dialog {
   color: var(--ink);
   width: min(560px, 100%);
   max-width: 100%;
-  max-height: 94%;
-  margin: auto auto 0;
+  max-height: calc(var(--visible, 100dvh) * 0.94);
+  margin: auto auto var(--covered, 0);
   border-radius: 26px 26px 0 0;
-  overflow: auto;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 @media (min-width: 640px) {
   dialog {
@@ -746,7 +763,7 @@ form {
 }
 .two {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 #items > div {
