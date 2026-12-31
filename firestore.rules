@@ -17,6 +17,7 @@ service cloud.firestore {
       return day(d.date)
         && d.cat in ['food', 'cafe', 'go', 'bill', 'shop', 'fun', 'med', 'etc']
         && text(d.note, 60)
+        && text(d.get('memo', ''), 300)
         && satang(d.amt) && d.amt > 0
         && d.createdAt is int;
     }
@@ -31,7 +32,7 @@ service cloud.firestore {
       match /entries/{entry} {
         allow read, delete: if signedIn() && uid() == user;
         allow create, update: if signedIn() && uid() == user
-          && request.resource.data.keys().hasOnly(['date', 'cat', 'note', 'amt', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['date', 'cat', 'note', 'memo', 'amt', 'createdAt'])
           && validBill(request.resource.data);
       }
     }
@@ -91,7 +92,7 @@ service cloud.firestore {
 
       match /entries/{entry} {
         function validShared(d) {
-          return d.keys().hasOnly(['date', 'cat', 'note', 'amt', 'createdAt', 'payer', 'by', 'split',
+          return d.keys().hasOnly(['date', 'cat', 'note', 'memo', 'amt', 'createdAt', 'payer', 'by', 'split',
               'owe', 'cut', 'paid', 'offsetIds', 'open'])
             && validBill(d)
             && d.payer in groupOf(group).memberIds

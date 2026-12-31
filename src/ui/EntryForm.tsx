@@ -48,6 +48,8 @@ export function EntryForm(props: {
   const [amount, setAmount] = useState(entry ? plain(entry.amt) : '')
   const [cat, setCat] = useState<Category>(entry?.cat ?? 'food')
   const [note, setNote] = useState(entry?.note ?? '')
+  const [memo, setMemo] = useState(entry?.memo ?? '')
+  const [memoOpen, setMemoOpen] = useState(Boolean(entry?.memo))
   const [pickedDate, setPickedDate] = useState(entry?.date)
   const [withPartner, setWithPartner] = useState(Boolean(old))
   const [payer, setPayer] = useState<Uid>(old?.payer ?? me.uid)
@@ -99,6 +101,7 @@ export function EntryForm(props: {
       date,
       cat,
       note: note.trim(),
+      ...(memo.trim() && { memo: memo.trim() }),
       amt,
       createdAt: entry?.createdAt ?? Date.now(),
     }
@@ -172,6 +175,25 @@ export function EntryForm(props: {
             />
           </label>
         </div>
+
+        {memoOpen ? (
+          <label>
+            หมายเหตุ
+            <textarea
+              rows={3}
+              maxLength={300}
+              placeholder="เช่น จริงๆ 473 แต่หารแค่ 400 เพราะฉันกินเยอะกว่า"
+              autoFocus={!entry?.memo}
+              value={memo}
+              onChange={(e) => setMemo(e.target.value)}
+            />
+            {withPartner && partner && <small>{partner.name}จะเห็นหมายเหตุนี้ด้วย</small>}
+          </label>
+        ) : (
+          <button type="button" className="text start" onClick={() => setMemoOpen(true)}>
+            เพิ่มหมายเหตุ
+          </button>
+        )}
 
         {partner && (
           <label id="sw">

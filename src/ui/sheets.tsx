@@ -51,6 +51,12 @@ export function BillSheet(props: {
           ))}
         </dl>
       )}
+      {e.memo && (
+        <p className="memo">
+          <small>หมายเหตุ</small>
+          {e.memo}
+        </p>
+      )}
       <p>
         <small>{nameOf(e.by)}เป็นคนจด แก้ไขได้แค่คนจด</small>
       </p>

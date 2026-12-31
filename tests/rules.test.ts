@@ -87,6 +87,12 @@ describe('own entries', () => {
     await assertFails(getDoc(doc(as('fon'), 'users/ton')))
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'users/ton/entries/a')))
   })
+  it('may carry a memo of up to 300 characters', async () => {
+    const ref = doc(as('ton'), 'users/ton/entries/b')
+    await assertSucceeds(setDoc(ref, { ...own, memo: 'ก'.repeat(300) }))
+    await assertFails(setDoc(ref, { ...own, memo: 'ก'.repeat(301) }))
+    await assertFails(setDoc(ref, { ...own, memo: 1 }))
+  })
   it('refuse a bad amount', async () => {
     await assertSucceeds(setDoc(doc(as('ton'), 'users/ton/entries/b'), own))
     await assertFails(setDoc(doc(as('ton'), 'users/ton/entries/b'), { ...own, amt: -1 }))
@@ -110,6 +116,7 @@ describe('shared entries', () => {
     const partner = doc(as('fon'), 'groups/pair/entries/s')
     for (const change of [
       { note: 'x' },
+      { memo: 'x' },
       { amt: 6000 },
       { owe: 100 },
       { payer: 'fon' },
@@ -123,6 +130,12 @@ describe('shared entries', () => {
     await assertFails(updateDoc(recorder, { by: 'fon' }))
     await assertSucceeds(updateDoc(recorder, { note: 'x', amt: 6000, owe: 3000 }))
     await assertSucceeds(deleteDoc(recorder))
+  })
+  it('may carry a memo of up to 300 characters', async () => {
+    const ref = doc(as('ton'), 'groups/pair/entries/s')
+    await assertSucceeds(updateDoc(ref, { memo: 'ก'.repeat(300) }))
+    await assertSucceeds(updateDoc(doc(as('fon'), 'groups/pair/entries/s'), { paid: 100 }))
+    await assertFails(updateDoc(ref, { memo: 'ก'.repeat(301) }))
   })
   it('cannot be recorded in the other person’s name', async () => {
     await assertFails(setDoc(doc(as('fon'), 'groups/pair/entries/x'), shared))

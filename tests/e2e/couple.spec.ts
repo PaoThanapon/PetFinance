@@ -203,6 +203,32 @@ test('the partner can read and settle a bill but not edit it', async ({ browser 
   await expect(ton.getByRole('button', { name: 'บันทึกการแก้ไข' })).toBeVisible()
 })
 
+test('a memo reaches the partner, and changing it keeps the bill paid', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await log(ton, '473', 'ชาบู', async () => {
+    await ton.getByRole('button', { name: 'เพิ่มหมายเหตุ' }).click()
+    await ton.locator('textarea').fill('หารแค่ 400\nเพราะกินเยอะกว่า')
+    await joint(ton, 'ฝน')()
+    await expect(ton.locator('dialog')).toContainText('ฝนจะเห็นหมายเหตุนี้ด้วย')
+    await ton.getByRole('button', { name: 'ใส่ยอดเอง' }).click()
+    await ton.getByLabel('ยอดที่ฝนต้องคืน').fill('200')
+  })
+  const row = fon.locator('#recent button', { hasText: 'ชาบู' })
+  await expect(row.getByRole('img', { name: 'มีหมายเหตุ' })).toBeVisible()
+  await expect(row).not.toContainText('กินเยอะกว่า')
+  await row.click()
+  await expect(fon.locator('dialog .memo')).toContainText('กินเยอะกว่า')
+  await fon.locator('dialog').getByRole('button', { name: 'คืนแล้ว' }).click()
+  await expect(ton.locator('#net')).toHaveText('ไม่มีใครค้างใคร')
+
+  await ton.locator('#recent button', { hasText: 'ชาบู' }).click()
+  await ton.locator('textarea').fill('แก้แล้ว')
+  await ton.getByRole('button', { name: 'บันทึกการแก้ไข' }).click()
+  await fon.locator('#recent button', { hasText: 'ชาบู' }).click()
+  await expect(fon.locator('dialog .memo')).toContainText('แก้แล้ว')
+  await expect(fon.locator('#net')).toHaveText('ไม่มีใครค้างใคร')
+})
+
 test('on a small phone, amounts line up and the form only scrolls down', async ({ browser }) => {
   const { ton } = await couple(browser)
   await ton.setViewportSize({ width: 320, height: 640 })
@@ -222,12 +248,13 @@ test('on a small phone, amounts line up and the form only scrolls down', async (
 
   await ton.locator('#add').click()
   await joint(ton, 'ฝน')()
+  await ton.getByRole('button', { name: 'เพิ่มหมายเหตุ' }).click()
   for (const split of ['หารครึ่ง', 'ออกให้ฝนทั้งหมด', 'ใส่ยอดเอง', 'แยกตามรายการ']) {
     await ton.locator('dialog').getByRole('button', { name: split }).click()
     const form = await ton.locator('dialog').evaluate((d) => ({
       overflow: d.scrollWidth - d.clientWidth,
       smallest: Math.min(
-        ...[...d.querySelectorAll('input:not([type=checkbox])')].map((i) => parseFloat(getComputedStyle(i).fontSize)),
+        ...[...d.querySelectorAll('input:not([type=checkbox]), textarea')].map((i) => parseFloat(getComputedStyle(i).fontSize)),
       ),
     }))
     expect(form.overflow).toBe(0)

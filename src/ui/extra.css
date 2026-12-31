@@ -71,3 +71,27 @@ main.pg {
   margin: 0;
   text-align: right;
 }
+textarea {
+  display: block;
+  resize: vertical;
+  field-sizing: content;
+  min-height: 5.6em;
+}
+button.start {
+  justify-self: start;
+  padding-inline: 0;
+}
+.memo {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.hasmemo {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-inline-start: 6px;
+  color: var(--mute);
+}
+.hasmemo svg.i {
+  width: 16px;
+  height: 16px;
+}

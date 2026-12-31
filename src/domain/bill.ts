@@ -28,6 +28,8 @@ interface Bill {
   date: Day
   cat: Category
   note: string
+  /** A longer remark. Left out when empty. */
+  memo?: string
   amt: Satang
   createdAt: number
 }

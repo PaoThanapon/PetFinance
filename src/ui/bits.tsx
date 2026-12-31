@@ -78,6 +78,17 @@ export interface Names {
   of: (uid: Uid) => string
 }
 
+const Title = ({ entry: e }: { entry: Entry }) => (
+  <b>
+    {titleOf(e)}
+    {e.memo && (
+      <span className="hasmemo" role="img" aria-label="มีหมายเหตุ">
+        <Icon name="lines" />
+      </span>
+    )}
+  </b>
+)
+
 function Status({ entry: e }: { entry: SharedEntry }) {
   if (!e.owe) return null
   const text = isOpen(e) ? `ค้าง ${baht(remaining(e))}` : e.paid ? 'คืนแล้ว' : 'หักล้างแล้ว'
@@ -98,7 +109,7 @@ export function EntryRow(props: { entry: Entry; names: Names; onOpen?: () => voi
           <Icon name={e.cat} />
         </span>
         <span className="t">
-          <b>{titleOf(e)}</b>
+          <Title entry={e} />
           <small>{detail}</small>
         </span>
         <span>
@@ -124,7 +135,7 @@ export function OpenRow(props: {
           <Icon name={e.cat} />
         </span>
         <span className="t">
-          <b>{titleOf(e)}</b>
+          <Title entry={e} />
           <small>
             {dayLabel(e.date, props.today)} · เต็ม {baht(e.amt)}
             {e.cut > 0 && ` · หักแล้ว ${baht(e.cut)}`}
