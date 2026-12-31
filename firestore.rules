@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function uid() { return request.auth.uid; }
+    function signedIn() { return request.auth != null; }
+    function groupPath(g) { return /databases/$(db)/documents/groups/$(g); }
+    function groupOf(g) { return get(groupPath(g)).data; }
+    function inGroup(g) { return signedIn() && uid() in groupOf(g).memberIds; }
+    function inOpenGroup(g) { return inGroup(g) && !groupOf(g).closed; }
+
+    function text(v, max) { return v is string && v.size() <= max; }
+    function name(v) { return text(v, 20) && v.size() > 0; }
+    function day(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function satang(v) { return v is int && v >= 0 && v <= 1000000000; }
+
+    function validBill(d) {
+      return day(d.date)
+        && d.cat in ['food', 'cafe', 'go', 'bill', 'shop', 'fun', 'med', 'etc']
+        && text(d.note, 60)
+        && satang(d.amt) && d.amt > 0
+        && d.createdAt is int;
+    }
+
+    match /users/{user} {
+      allow get: if signedIn() && uid() == user;
+      allow create, update: if signedIn() && uid() == user
+        && request.resource.data.keys().hasOnly(['name', 'groupId', 'soloGroupId', 'pastGroupIds'])
+        && name(request.resource.data.name)
+        && uid() in getAfter(groupPath(request.resource.data.groupId)).data.memberIds;
+
+      match /entries/{entry} {
+        allow read, delete: if signedIn() && uid() == user;
+        allow create, update: if signedIn() && uid() == user
+          && request.resource.data.keys().hasOnly(['date', 'cat', 'note', 'amt', 'createdAt'])
+          && validBill(request.resource.data);
+      }
+    }
+
+    match /groups/{group} {
+      function validPet(p) {
+        return p.keys().hasOnly(['name', 'kind', 'xp', 'streak', 'lastDay'])
+          && name(p.name)
+          && p.kind in ['cat', 'dog', 'rabbit']
+          && p.xp is int && p.xp >= 0
+          && p.streak is int && p.streak >= 0
+          && (p.lastDay == null || day(p.lastDay));
+      }
+      function validMember(m) {
+        return m.keys().hasOnly(['name', 'lastDay'])
+          && name(m.name)
+          && (m.lastDay == null || day(m.lastDay));
+      }
+      function memberUpdate() {
+        let d = request.resource.data;
+        return uid() in resource.data.memberIds
+          && !resource.data.closed
+          && d.diff(resource.data).affectedKeys().hasOnly(['pet', 'members', 'closed', 'closedBy', 'invite'])
+          && (d.invite == null || (d.invite.code is string && d.invite.expiresAt is int && d.memberIds.size() == 1))
+          && d.members.diff(resource.data.members).affectedKeys().hasOnly([uid()])
+          && validMember(d.members[uid()])
+          && validPet(d.pet)
+          && ((d.closed == false && !('closedBy' in d))
+            || (d.closed == true && d.closedBy == uid() && d.memberIds.size() == 2));
+      }
+      function joinUpdate() {
+        let d = request.resource.data;
+        let invite = get(/databases/$(db)/documents/invites/$(d.joinCode)).data;
+        return !(uid() in resource.data.memberIds)
+          && !resource.data.closed
+          && resource.data.memberIds.size() == 1
+          && d.memberIds == resource.data.memberIds.concat([uid()])
+          && d.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members', 'joinCode', 'invite'])
+          && d.invite == null
+          && resource.data.invite.code == d.joinCode
+          && d.members.diff(resource.data.members).affectedKeys().hasOnly([uid()])
+          && validMember(d.members[uid()])
+          && invite.groupId == group
+          && invite.expiresAt > request.time;
+      }
+
+      allow get: if signedIn() && uid() in resource.data.memberIds;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['memberIds', 'members', 'pet', 'closed', 'invite'])
+        && request.resource.data.invite == null
+        && request.resource.data.memberIds == [uid()]
+        && request.resource.data.members.keys().hasOnly([uid()])
+        && validMember(request.resource.data.members[uid()])
+        && validPet(request.resource.data.pet)
+        && request.resource.data.closed == false;
+      allow update: if signedIn() && (memberUpdate() || joinUpdate());
+
+      match /entries/{entry} {
+        function validShared(d) {
+          return d.keys().hasOnly(['date', 'cat', 'note', 'amt', 'createdAt', 'payer', 'by', 'split',
+              'owe', 'cut', 'paid', 'offsetIds', 'open'])
+            && validBill(d)
+            && d.payer in groupOf(group).memberIds
+            && d.by in groupOf(group).memberIds
+            && groupOf(group).memberIds.size() == 2
+            && d.split.type in ['half', 'full', 'custom', 'items']
+            && (d.split.type != 'items' || (d.split.items is list && d.split.items.size() <= 60))
+            && satang(d.owe) && d.owe <= d.amt
+            && satang(d.cut) && satang(d.paid) && d.cut + d.paid <= d.owe
+            && d.offsetIds is list
+            && d.open == (d.cut + d.paid < d.owe);
+        }
+        allow read: if inGroup(group);
+        // An offset cuts both sides equally, so an entry may only drop out of one that is deleted with it.
+        function keepsOffsets(dropped) {
+          return dropped.size() == 0
+            || !existsAfter(/databases/$(db)/documents/groups/$(group)/offsets/$(dropped[0]));
+        }
+        allow create: if inOpenGroup(group) && validShared(request.resource.data);
+        allow update: if inOpenGroup(group) && validShared(request.resource.data)
+          && keepsOffsets(resource.data.offsetIds.removeAll(request.resource.data.offsetIds));
+        allow delete: if inOpenGroup(group) && keepsOffsets(resource.data.offsetIds);
+      }
+
+      match /offsets/{offset} {
+        allow read: if inGroup(group);
+        allow create: if inOpenGroup(group)
+          && request.resource.data.keys().hasOnly(['date', 'createdAt', 'amount', 'cuts', 'labels'])
+          && day(request.resource.data.date)
+          && satang(request.resource.data.amount)
+          && request.resource.data.createdAt is int
+          && request.resource.data.labels is list
+          && request.resource.data.cuts is map;
+        allow delete: if inOpenGroup(group);
+      }
+    }
+
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && code.size() == 8
+        && request.resource.data.keys().hasOnly(['groupId', 'from', 'petName', 'expiresAt'])
+        && name(request.resource.data.from)
+        && name(request.resource.data.petName)
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd')
+        && inOpenGroup(request.resource.data.groupId)
+        && groupOf(request.resource.data.groupId).memberIds.size() == 1;
+      allow delete: if signedIn()
+        && uid() in getAfter(groupPath(resource.data.groupId)).data.memberIds;
+    }
+  }
+}

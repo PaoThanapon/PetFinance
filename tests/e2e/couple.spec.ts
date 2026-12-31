@@ -1,0 +1,261 @@
+import { type Browser, type Page, expect, test } from '@playwright/test'
+import { invite, log, openAs, signIn, signUp, tab } from './helpers'
+
+const unique = () => Math.random().toString(36).slice(2, 8)
+
+async function couple(browser: Browser) {
+  const id = unique()
+  const ton = await openAs(browser, `ton${id}`)
+  await signUp(ton, 'ต้น', 'โมจิ')
+  const code = await invite(ton)
+  const fon = await openAs(browser, `fon${id}`, `/?join=${code}&openExternalBrowser=1`)
+  await expect(fon.getByRole('heading')).toContainText('ต้นชวนคุณมาช่วยเลี้ยง')
+  await fon.getByLabel('ชื่อของคุณ').fill('ฝน')
+  await fon.getByRole('button', { name: 'เข้าร่วม' }).click()
+  await expect(fon.locator('#myname')).toHaveText('ฝน')
+  await expect(ton.locator('.today')).toContainText('ฝน')
+  return { ton, fon, code, id }
+}
+
+test('starting alone, inviting, and keeping old spending private', async ({ browser }) => {
+  const id = unique()
+  const ton = await openAs(browser, `ton${id}`)
+  await signUp(ton, 'ต้น', 'โมจิ')
+  await log(ton, '90', 'ของต้นก่อนชวน')
+  await expect(ton.locator('#recent')).toContainText('ของต้นก่อนชวน')
+  const code = await invite(ton)
+
+  const fon = await openAs(browser, `fon${id}`, `/?join=${code}`)
+  await fon.getByRole('button', { name: 'เข้าร่วม' }).click()
+  await expect(fon.locator('.today')).toContainText('ต้น')
+  await expect(fon.locator('.today')).toContainText('จดแล้ว')
+  await tab(fon, 'รายการ')
+  await expect(fon.locator('#rows')).toHaveText('ไม่พบรายการในช่วงนี้')
+
+  await ton.locator('#recent button').first().click()
+  await ton.getByLabel('เพิ่ม').check()
+  await ton.getByRole('button', { name: 'บันทึกการแก้ไข' }).click()
+  await expect(fon.locator('#rows')).toContainText('ของต้นก่อนชวน')
+
+  const eve = await openAs(browser, `eve${id}`, `/?join=${code}`)
+  await expect(eve.getByRole('heading')).toHaveText('คำชวนนี้ใช้ไม่ได้แล้ว')
+})
+
+test('splitting, offsetting and paying back stay in step on both phones', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await log(ton, '1177', 'ร้านสเต๊ก', async () => {
+    await ton.getByLabel('เพิ่มฝน').check()
+    await ton.getByRole('button', { name: 'แยกตามรายการ' }).click()
+    await ton.getByLabel('ชื่อรายการที่ 1').fill('สเต๊ก')
+    await ton.getByLabel('ราคารายการที่ 1').fill('600')
+    await ton.getByLabel('ชื่อรายการที่ 2').fill('สลัด')
+    await ton.getByLabel('ราคารายการที่ 2').fill('200')
+    await ton.getByRole('button', { name: 'เพิ่มอีกรายการ' }).click()
+    await ton.getByLabel('ชื่อรายการที่ 3').fill('พิซซ่า')
+    await ton.getByLabel('ราคารายการที่ 3').fill('200')
+    await expect(ton.locator('#pre')).toContainText('ฝนต้องคืนต้น ฿353.10')
+  })
+  await expect(fon.locator('#net')).toContainText('คุณต้องคืนต้น')
+  await expect(fon.locator('#net')).toContainText('฿353.10')
+
+  await log(fon, '60', 'ค่าที่จอดรถ', async () => {
+    await fon.getByLabel('เพิ่มต้น').check()
+    await fon.getByRole('button', { name: 'ออกให้ต้นทั้งหมด' }).click()
+  })
+  await expect(ton.locator('#net')).toContainText('฿293.10')
+
+  await tab(ton, 'ค้างกัน')
+  await tab(fon, 'ค้างกัน')
+  await ton.getByRole('button', { name: 'เลือกบางรายการ' }).click()
+  await ton.getByLabel('ร้านสเต๊ก').check()
+  await ton.getByLabel('ค่าที่จอดรถ').check()
+  await expect(ton.locator('#opre')).toContainText('หักกัน ฿60')
+  await ton.getByRole('button', { name: 'หักล้างกัน', exact: true }).click()
+  await expect(fon.locator('#owe')).toContainText('หักแล้ว ฿60')
+  await expect(fon.locator('#owe h1')).toContainText('฿293.10')
+
+  await fon.getByRole('button', { name: 'คืนแล้ว', exact: true }).click()
+  await expect(ton.locator('#owe h1')).toHaveText('ไม่มีใครค้างใคร')
+
+  await ton.getByRole('button', { name: 'ยกเลิก' }).click()
+  await expect(fon.locator('#owe')).toContainText('ค่าที่จอดรถ')
+  await expect(fon.locator('#owe h1')).toContainText('หักลบกันแล้วพอดี')
+})
+
+test('someone already raising a cat alone can join with a typed code, keeping their own spending', async ({
+  browser,
+}) => {
+  const id = unique()
+  const ton = await openAs(browser, `ton${id}`)
+  await signUp(ton, 'ต้น', 'โมจิ')
+  const code = await invite(ton)
+  const fon = await openAs(browser, `fon${id}`)
+  await signUp(fon, 'ฝน', 'ถั่วแดง')
+  await log(fon, '55', 'ของฝนเอง')
+  await fon.getByRole('button', { name: 'บัญชี' }).click()
+  await fon.getByLabel('มีรหัสชวน').fill(` ${code.toLowerCase()} `)
+  await fon.getByRole('button', { name: 'ใช้รหัส' }).click()
+  await fon.getByRole('button', { name: 'เข้าร่วม' }).click()
+  await expect(fon.locator('.lv')).toContainText('โมจิ')
+  await expect(fon.locator('#recent')).toContainText('ของฝนเอง')
+
+  await fon.getByRole('button', { name: 'บัญชี' }).click()
+  await fon.getByRole('button', { name: 'เลิกเลี้ยงกับต้น' }).click()
+  await fon.getByRole('button', { name: 'ยืนยันเลิกเลี้ยงด้วยกัน' }).click()
+  await expect(fon.locator('.lv')).toContainText('ถั่วแดง')
+})
+
+test('undo takes back the entry and the meal', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await log(ton, '300', 'กดผิด', () => ton.getByLabel('เพิ่มฝน').check())
+  await expect(fon.locator('#net')).toContainText('฿150')
+  await ton.getByRole('button', { name: 'เลิกทำ' }).click()
+  await expect(fon.locator('#net')).toHaveText('ไม่มีใครค้างใคร')
+  await expect(ton.locator('.today')).not.toContainText('จดแล้ว')
+  await expect(ton.locator('#recent')).toContainText('ยังไม่มีรายการ')
+})
+
+test('signing out clears this device, and signing back in restores everything', async ({ browser }) => {
+  const id = unique()
+  const page = await openAs(browser, `ton${id}`)
+  await signUp(page, 'ต้น', 'โมจิ')
+  await log(page, '45', 'กาแฟเช้า')
+  await page.getByRole('button', { name: 'บัญชี' }).click()
+  await page.getByRole('button', { name: 'ออกจากระบบ' }).click()
+  await expect(page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google' })).toBeVisible()
+  await expect(page.locator('body')).not.toContainText('กาแฟเช้า')
+  await signIn(page, `ton${id}`)
+  await expect(page.locator('#recent')).toContainText('กาแฟเช้า')
+})
+
+test('what is logged offline arrives once back online', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await ton.context().setOffline(true)
+  await log(ton, '80', 'ตลาดนัด', () => ton.getByLabel('เพิ่มฝน').check())
+  await expect(ton.locator('#net')).toContainText('฿40')
+  await expect(fon.locator('#net')).toHaveText('ไม่มีใครค้างใคร')
+  await ton.context().setOffline(false)
+  await expect(fon.locator('#net')).toContainText('฿40', { timeout: 20_000 })
+})
+
+test('leaving keeps old bills readable and gives each their own pet', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await log(ton, '200', 'มื้อสุดท้าย', () => ton.getByLabel('เพิ่มฝน').check())
+  await expect(fon.locator('#net')).toContainText('฿100')
+  await fon.getByRole('button', { name: 'บัญชี' }).click()
+  await fon.getByRole('button', { name: 'เลิกเลี้ยงกับต้น' }).click()
+  await expect(fon.locator('dialog')).toContainText('ยังค้างกันอยู่ ฿100')
+  await fon.getByRole('button', { name: 'ยืนยันเลิกเลี้ยงด้วยกัน' }).click()
+  for (const page of [ton, fon]) {
+    await expect(page.locator('#net')).toContainText('ชวนแฟนมาช่วยเลี้ยงโมจิ')
+    await tab(page, 'ค้างกัน')
+    await page.getByRole('button', { name: 'เปิดดูบิลเก่า' }).click()
+    await expect(page.locator('#owe')).toContainText('มื้อสุดท้าย')
+  }
+})
+
+const joint = (page: Page, partner: string) => () => page.getByLabel(`เพิ่ม${partner}`).check()
+
+test('editing or deleting a bill the partner just offset keeps the debt right', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await log(ton, '200', 'สเต๊ก', joint(ton, 'ฝน'))
+  await log(fon, '60', 'จอดรถ', async () => {
+    await joint(fon, 'ต้น')()
+    await fon.getByRole('button', { name: 'ออกให้ต้นทั้งหมด' }).click()
+  })
+  await expect(ton.locator('#net')).toContainText('฿40')
+  const offset = async () => {
+    await tab(fon, 'ค้างกัน')
+    await fon.getByRole('button', { name: 'เลือกบางรายการ' }).click()
+    await fon.getByLabel('สเต๊ก').check()
+    await fon.getByLabel('จอดรถ').check()
+    await fon.getByRole('button', { name: 'หักล้างกัน', exact: true }).click()
+    await expect(fon.locator('#owe')).toContainText('หักล้างไปแล้ว')
+  }
+
+  await ton.locator('#recent button', { hasText: 'สเต๊ก' }).click()
+  await offset()
+  await ton.getByLabel('จำนวนเงิน').fill('220')
+  await ton.getByRole('button', { name: 'บันทึกการแก้ไข' }).click()
+  await expect(fon.locator('#owe h1')).toContainText('฿50')
+  await expect(fon.locator('#owe')).not.toContainText('หักล้างไปแล้ว')
+
+  await ton.locator('#recent button', { hasText: 'สเต๊ก' }).click()
+  await offset()
+  await ton.getByRole('button', { name: 'ลบรายการ' }).click()
+  await expect(fon.locator('#owe h1')).toContainText('ต้นต้องคืนคุณ ฿60')
+})
+
+test('own spending logged offline survives the partner leaving', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await ton.context().setOffline(true)
+  await log(ton, '80', 'ส่วนตัวตอนออฟไลน์')
+  await fon.getByRole('button', { name: 'บัญชี' }).click()
+  await fon.getByRole('button', { name: 'เลิกเลี้ยงกับต้น' }).click()
+  await fon.getByRole('button', { name: 'ยืนยันเลิกเลี้ยงด้วยกัน' }).click()
+  await expect(fon.locator('#net')).toContainText('ชวนแฟน')
+  await ton.context().setOffline(false)
+  await expect(ton.locator('#net')).toContainText('ชวนแฟน', { timeout: 20_000 })
+  await ton.reload()
+  await expect(ton.locator('#recent')).toContainText('ส่วนตัวตอนออฟไลน์')
+})
+
+test('an old invite dies once its owner joins someone else', async ({ browser }) => {
+  const id = unique()
+  const fon = await openAs(browser, `fon${id}`)
+  await signUp(fon, 'ฝน', 'ถั่วแดง')
+  const old = await invite(fon)
+  const ton = await openAs(browser, `ton${id}`)
+  await signUp(ton, 'ต้น', 'โมจิ')
+  const code = await invite(ton)
+  await fon.goto(`/?join=${code}`)
+  await fon.getByRole('button', { name: 'เข้าร่วม' }).click()
+  await expect(fon.locator('.lv')).toContainText('โมจิ')
+  const eve = await openAs(browser, `eve${id}`, `/?join=${old}`)
+  await expect(eve.getByRole('heading')).toHaveText('คำชวนนี้ใช้ไม่ได้แล้ว')
+
+  await ton.getByRole('button', { name: 'บัญชี' }).click()
+  await ton.getByRole('button', { name: 'เลิกเลี้ยงกับฝน' }).click()
+  await ton.getByRole('button', { name: 'ยืนยันเลิกเลี้ยงด้วยกัน' }).click()
+  await expect(fon.locator('.lv')).toContainText('ถั่วแดง')
+  await expect(ton.locator('.lv')).toContainText('โมจิ')
+})
+
+test('undoing my entry leaves the meal my partner gave', async ({ browser }) => {
+  const { ton, fon } = await couple(browser)
+  await log(ton, '10', 'ของต้น')
+  await expect(fon.locator('.today')).toContainText('จดแล้ว')
+  await log(fon, '20', 'ของฝน')
+  await expect(ton.locator('.today .on')).toHaveCount(2)
+  await ton.getByRole('button', { name: 'เลิกทำ' }).click()
+  await expect(ton.locator('.today .on')).toHaveCount(1)
+  await expect(ton.locator('#say')).toContainText('อิ่มแล้ว', { timeout: 10_000 })
+})
+
+test('signing out in one tab leaves the other able to sign in, and nothing stored', async ({ browser }) => {
+  const person = `ton${unique()}`
+  const page = await openAs(browser, person)
+  await signUp(page, 'ต้น', 'โมจิ')
+  await invite(page)
+  await log(page, '45', 'กาแฟเช้า')
+  const other = await page.context().newPage()
+  await other.goto('/')
+  await expect(other.locator('#recent')).toContainText('กาแฟเช้า')
+  await page.getByRole('button', { name: 'บัญชี' }).click()
+  await page.getByRole('button', { name: 'ออกจากระบบ' }).click()
+  await expect(page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google' })).toBeVisible()
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('โมจิ')
+  await expect(other.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google' })).toBeVisible()
+  await signIn(other, person)
+  await expect(other.locator('#recent')).toContainText('กาแฟเช้า')
+})
+
+test('an invite opened inside LINE keeps its code on the way to a real browser', async ({ browser }) => {
+  const context = await browser.newContext({ userAgent: 'Mozilla/5.0 (iPhone) Safari Line/14.0' })
+  const page = await context.newPage()
+  await page.goto('/?join=ABCDEFGH')
+  await expect(page.getByRole('link', { name: 'เปิดในเบราว์เซอร์' })).toHaveAttribute(
+    'href',
+    /\?join=ABCDEFGH&openExternalBrowser=1$/,
+  )
+})

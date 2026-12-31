@@ -1,0 +1,53 @@
+#say {
+  overflow-wrap: anywhere;
+}
+#who button {
+  color: var(--ink);
+  font-size: 15px;
+}
+#who .text {
+  color: var(--blue);
+}
+#top {
+  top: max(12px, env(safe-area-inset-top, 0px));
+}
+.sheet {
+  display: grid;
+  gap: 14px;
+  padding: 18px 18px max(22px, env(safe-area-inset-bottom, 0px));
+}
+.err {
+  color: var(--red);
+}
+.gap {
+  margin-top: 12px;
+}
+.stack {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.code {
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+a.button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--ink);
+  text-decoration: none;
+  font:
+    500 16px Mitr,
+    Loma,
+    sans-serif;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+main.pg {
+  padding: 22px 18px;
+}

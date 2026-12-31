@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="104 50 192 192"><rect x="104" y="50" width="192" height="192" fill="#ffbd38"/><ellipse cx="204" cy="283" rx="66" ry="9" fill="#5a2a1433"/><g transform="translate(8 11.28000000000003) scale(0.96)"><g id="hop"><g class="tail"><path d="M232 264c44 6 66-20 56-52-3-10-18-7-16 4 4 20-10 30-36 26z" fill="#5a3527"/></g>
+  <g class="body"><path d="M200 172c36 0 56 48 56 82 0 22-24 28-56 28s-56-6-56-28c0-34 20-82 56-82z" fill="#fff0dc"/><path d="M216 176c26 12 40 48 40 78 0 22-24 28-50 28 26-20 28-70 10-106z" fill="#edd2b4"/><ellipse cx="196" cy="236" rx="22" ry="30" fill="#fff" opacity=".7"/>
+  <ellipse cx="176" cy="276" rx="21" ry="10.5" fill="#5a3527"/><ellipse cx="224" cy="276" rx="21" ry="10.5" fill="#5a3527"/></g>
+  
+  <path d="M168 190q32 22 64 0l3 10q-35 24-70 0z" fill="#d5332b"/><circle cx="200" cy="211" r="8" fill="#ffd34d"/><path d="M200 211v6" stroke="#7a4a00" stroke-width="2.5"/>
+  
+  <g class="head"><g class="earL"><path d="M147 128q-4-46 6-54 14 4 38 32z" fill="#5a3527"/><path d="M155 114q-2-22 3-27 9 5 19 18z" fill="#d98d7c"/></g><path d="M253 128q4-46-6-54-14 4-38 32z" fill="#5a3527"/><path d="M245 114q2-22-3-27-9 5-19 18z" fill="#d98d7c"/><path d="M200 98c38 0 62 22 62 51 0 30-26 47-62 47s-62-17-62-47c0-29 24-51 62-51z" fill="#fff0dc"/><path d="M226 102c23 7 36 25 36 47 0 28-24 45-56 47 30-18 38-60 20-94z" fill="#edd2b4" opacity=".75"/><path d="M200 118c22 0 34 22 32 42-2 18-16 28-32 28s-30-10-32-28c-2-20 10-42 32-42z" fill="#7a4a37"/>
+  <g class="eyes"><ellipse cx="172" cy="151" rx="11" ry="12.5" fill="#eaf5ff"/><circle cx="172" cy="152" r="9.5" fill="#3f8fe0"/><ellipse cx="172" cy="152" rx="5" ry="8" fill="#1d120e"/><circle cx="176" cy="146" r="3.6" fill="#fff"/><ellipse cx="228" cy="151" rx="11" ry="12.5" fill="#eaf5ff"/><circle cx="228" cy="152" r="9.5" fill="#3f8fe0"/><ellipse cx="228" cy="152" rx="5" ry="8" fill="#1d120e"/><circle cx="232" cy="146" r="3.6" fill="#fff"/></g>
+  <path d="M192 164q8-5 16 0-2 8-8 9-6-1-8-9z" fill="#2c1710"/><path class="smile" d="M200 172v3q-7 9-14 2M200 175q7 9 14 2" fill="none" stroke="#ffe3cf" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M160 168l-26-4M160 174l-25 4M240 168l26-4M240 174l25 4" stroke="#2c1710" stroke-width="1.6" opacity=".6"/><ellipse cx="155" cy="170" rx="8" ry="5" fill="#f2836f" opacity=".45"/><ellipse cx="245" cy="170" rx="8" ry="5" fill="#f2836f" opacity=".45"/>
+  </g></g></g>
+  </svg>
