@@ -1,49 +1,55 @@
 # PetFinance
 
-เว็บจดรายจ่ายสำหรับสองคน หารบิล ดูว่าใครค้างใคร และเลี้ยงแมวด้วยกัน เปิดบนมือถือแล้วเพิ่มลงหน้าจอโฮมได้
+An expense tracker for two. Log spending, split bills, see who owes whom, and raise a pet together. Open it on a phone and add it to the home screen to use it like an app.
 
-## เปิดใช้งานครั้งแรก
+**Live app: [pet-finance-myself.firebaseapp.com](https://pet-finance-myself.firebaseapp.com)** (sign in with Google)
 
-ใช้แค่บัญชี Google กับ Firebase แผน Spark ซึ่งฟรีและไม่ต้องผูกบัตร ต้องมี Node.js 22 ขึ้นไปในเครื่อง
+## Deploy your own
 
-1. เปิด [Firebase console](https://console.firebase.google.com) แล้วสร้างโปรเจกต์ใหม่ ไม่ต้องเปิด Google Analytics จด **Project ID** ไว้
-2. ในโปรเจกต์นั้น เปิดเมนู Authentication กด Get started เลือก Google แล้วเปิดใช้งานและบันทึก
-3. ในโฟลเดอร์นี้ รัน
+You need a Google account, Node.js 22 or newer, and a Firebase project on the Spark plan, which is free and needs no card.
+
+1. Open the [Firebase console](https://console.firebase.google.com) and create a project. Google Analytics is not needed. Note the **Project ID**.
+2. In that project, open Authentication, click Get started, choose Google, enable it and save.
+3. In this folder, run:
 
    ```sh
    npm install
    npm run deploy -- <Project ID>
    ```
 
-   ครั้งแรกจะเปิดเบราว์เซอร์ให้ล็อกอิน Google บัญชีเดียวกับที่สร้างโปรเจกต์
+   The first run opens a browser to sign in. Use the Google account that owns the project.
 
-สคริปต์สร้างฐานข้อมูลที่สิงคโปร์ ติดตั้งกฎความปลอดภัย และขึ้นเว็บให้ เสร็จแล้วจะพิมพ์ลิงก์เว็บ ครั้งต่อไปรันแค่ `npm run deploy`
+The script creates the database in Singapore, publishes the security rules and the site, then prints the link. It saves the Project ID in `.firebaserc`, so later deploys only need `npm run deploy`.
 
-ใช้ลิงก์ `firebaseapp.com` เป็นหลัก เพราะล็อกอิน Google บน Safari ทำงานได้เมื่อเว็บอยู่โดเมนเดียวกับหน้าล็อกอิน ลิงก์ `web.app` จะพาไปที่เดียวกันเอง
+Use the `firebaseapp.com` link. Google sign-in on Safari works only when the site and the sign-in page share a domain. The `web.app` link redirects there.
 
-## พัฒนาในเครื่อง
+## Development
 
 ```sh
-npm run dev          # เว็บที่ http://localhost:5173 กับ Firebase จำลอง ต้องมี Java 21 ขึ้นไป
-npm test             # การคิดเงิน วันที่ และน้อง
-npm run test:rules   # กฎความเป็นส่วนตัวของฐานข้อมูล
-npm run test:e2e     # สองบัญชีใช้พร้อมกันบนเบราว์เซอร์จริง
+npm run dev          # http://localhost:5173 with local Firebase emulators, needs Java 21 or newer
+npm test             # money, dates and pet logic
+npm run test:rules   # database privacy rules, needs Java
+npm run test:e2e     # two accounts at once in a real browser, needs Java
 ```
 
-หน้าต่างล็อกอิน Google ใช้กับ Firebase จำลองในเทสต์ไม่ได้ เทสต์จึงล็อกอินด้วย `window.signInAs('ชื่อ')` ซึ่งมีเฉพาะโหมดจำลอง
+The Google sign-in popup does not work with the emulators, so tests sign in with `window.signInAs('name')`. It exists only in emulator mode.
 
-## โครงสร้าง
+## Structure
 
-- `src/domain` คิดเงิน วันที่ และน้อง ไม่ผูกกับ Firebase
-- `src/data` อ่านเขียน Firestore และล็อกอิน
-- `src/ui` หน้าจอ
-- `firestore.rules` ใครอ่านเขียนอะไรได้
+The browser talks to Firebase directly. There is no separate backend server.
 
-| ที่เก็บ | ใครเห็น |
+- `src/domain`: money, dates and pet logic, independent of Firebase
+- `src/data`: Firestore reads and writes, and sign-in
+- `src/ui`: screens
+- `firestore.rules`: who can read and write what
+
+| Stored in | Who can see it |
 | --- | --- |
-| `users/{uid}/entries` รายจ่ายส่วนตัว | เจ้าของคนเดียว |
-| `groups/{id}` น้องและชื่อสมาชิก | สมาชิกในกลุ่ม |
-| `groups/{id}/entries`, `offsets` บิลที่มีสองคน | สมาชิกในกลุ่ม |
-| `invites/{code}` คำชวน | คนที่ล็อกอินและรู้รหัส |
+| `users/{uid}/entries`: personal expenses | Only the owner |
+| `groups/{id}`: the pet and member names | Group members |
+| `groups/{id}/entries`, `offsets`: shared bills | Group members |
+| `invites/{code}`: invitations | Anyone signed in who has the code |
 
-จำนวนเงินเก็บเป็นสตางค์จำนวนเต็ม
+Amounts are stored as whole satang (1 baht = 100 satang).
+
+Built with React, TypeScript, Vite, and Firebase (Authentication, Firestore, Hosting).
