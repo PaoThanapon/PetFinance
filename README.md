@@ -4,6 +4,10 @@ An expense tracker for two. Log spending, split bills, see who owes whom, and ra
 
 **Live app: [pet-finance-myself.firebaseapp.com](https://pet-finance-myself.firebaseapp.com)** (sign in with Google)
 
+[![Watch the 36-second PetFinance demo on YouTube](https://img.youtube.com/vi/9KWltk09epQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=9KWltk09epQ)
+
+*Click the image to watch the demo (36 seconds, Thai narration).*
+
 ## Tech stack
 
 | Part | Choice | Why |
