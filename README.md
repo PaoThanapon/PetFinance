@@ -4,6 +4,22 @@ An expense tracker for two. Log spending, split bills, see who owes whom, and ra
 
 **Live app: [pet-finance-myself.firebaseapp.com](https://pet-finance-myself.firebaseapp.com)** (sign in with Google)
 
+## Tech stack
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| UI | React 19, TypeScript 7 | Many screens depend on the same live data, and types catch mistakes in money logic before they ship. |
+| Styling | Plain CSS and SVG | The pet is drawn and animated without image files or a UI library, which keeps the download small. |
+| Build | Vite 8 | Fast local reloads, and the output is static files. |
+| Installable app | PWA (`vite-plugin-pwa`) | Installs to the home screen and opens offline, without an app store. |
+| Sign-in | Firebase Authentication with Google | No passwords to store. |
+| Database | Cloud Firestore | Live updates on both phones and offline writes, with no server to run. |
+| Access control | Firestore Security Rules | Enforced on Google's servers, so private entries stay private even if the browser code is changed. |
+| Hosting | Firebase Hosting | Free HTTPS on the same domain as sign-in, which Safari needs. |
+| Tests | Vitest, Firebase Emulator, Playwright | Cover money logic, access rules, and two people using the app at once, without touching real data. |
+
+There is no custom backend, so the app runs on the free Spark plan with no card. The trade-off is that the data layer is tied to Firebase. Bill splitting also runs in the browser: the rules check access and the shape of the data, but do not recalculate the split.
+
 ## Deploy your own
 
 You need a Google account, Node.js 22 or newer, and a Firebase project on the Spark plan, which is free and needs no card.
@@ -51,5 +67,3 @@ The browser talks to Firebase directly. There is no separate backend server.
 | `invites/{code}`: invitations | Anyone signed in who has the code |
 
 Amounts are stored as whole satang (1 baht = 100 satang).
-
-Built with React, TypeScript, Vite, and Firebase (Authentication, Firestore, Hosting).
